@@ -2102,12 +2102,12 @@
 
                                 <!-- QTY IN CTNS -->
                                 <td class="col-qty-ctn">
-                                    <input type="number" step="0.01" class="form-control carton-qty text-start fw-semibold" name="carton_qty[]" placeholder="0">
+                                    <input type="number" step="any" min="0" class="form-control carton-qty text-start fw-semibold" name="carton_qty[]" placeholder="0">
                                 </td>
 
                                 <!-- QTY IN PIECES / BOX -->
                                 <td class="col-qty-pcs">
-                                    <input type="number" step="0.01" class="form-control loose-pcs-input text-start fw-semibold" name="loose_pieces[]" placeholder="0">
+                                    <input type="number" step="any" min="0" class="form-control loose-pcs-input text-start fw-semibold" name="loose_pieces[]" placeholder="0">
                                     <input type="hidden" class="sales-qty" name="qty[]" value="0">
                                 </td>
 

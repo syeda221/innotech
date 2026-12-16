@@ -403,7 +403,7 @@
     <td><input type="number" step="0.01" name="price[]" class="form-control price" value="1" ></td>
     <td><input type="number" step="0.01" name="item_disc[]" class="form-control item_disc" value=""></td>
     <td class="qty">
-        <input type="number" name="qty[]" class="form-control quantity" value="" min="1">
+        <input type="number" step="any" min="0.001" name="qty[]" class="form-control quantity" value="">
         <small class="text-muted d-block boxes-info" style="font-size: 10px; line-height: 1.1; margin-top: 2px;"></small>
     </td>
     <td class="total border"><input type="text" name="total[]" class="form-control row-total" readonly></td>

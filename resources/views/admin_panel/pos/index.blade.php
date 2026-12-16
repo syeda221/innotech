@@ -1060,7 +1060,7 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label text-dark fw-semibold small mb-1">Quantity <span class="text-danger">*</span></label>
-                                <input type="number" id="manual_qty" class="form-control form-control-sm text-center" value="1" min="1" style="border-radius: 4px; border: 1px solid #ced4da;">
+                                <input type="number" id="manual_qty" class="form-control form-control-sm text-center" value="1" step="any" min="0.001" style="border-radius: 4px; border: 1px solid #ced4da;">
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label text-dark fw-semibold small mb-1">Purchase (Rs)<span class="text-danger">*</span></label>
@@ -1305,7 +1305,7 @@
                             <td class="text-center">
                                 <div class="qty-controls mx-auto" style="width: 100px;">
                                     <button type="button" class="qty-btn modal-qty-minus" ${isOut ? 'disabled' : ''}>-</button>
-                                    <input type="number" class="qty-input modal-qty-val" value="${isOut ? 0 : 1}" min="1" max="${v.stock_pieces}" ${isOut ? 'disabled' : ''}>
+                                    <input type="number" step="any" min="0.001" max="${v.stock_pieces}" class="qty-input modal-qty-val" value="${isOut ? 0 : 1}" ${isOut ? 'disabled' : ''}>
                                     <button type="button" class="qty-btn modal-qty-plus" ${isOut ? 'disabled' : ''}>+</button>
                                 </div>
                             </td>
@@ -1341,18 +1341,18 @@
         // Modal quantity increment/decrement
         $(document).on('click', '.modal-qty-plus', function() {
             let $input = $(this).siblings('.modal-qty-val');
-            let max = parseInt($input.attr('max')) || 1;
-            let current = parseInt($input.val()) || 1;
+            let max = parseFloat($input.attr('max')) || 1;
+            let current = parseFloat($input.val()) || 0;
             if (current < max) {
-                $input.val(current + 1);
+                $input.val(Math.min(max, parseFloat((current + 1).toFixed(4))));
             }
         });
 
         $(document).on('click', '.modal-qty-minus', function() {
             let $input = $(this).siblings('.modal-qty-val');
-            let current = parseInt($input.val()) || 1;
+            let current = parseFloat($input.val()) || 0;
             if (current > 1) {
-                $input.val(current - 1);
+                $input.val(parseFloat((current - 1).toFixed(4)));
             }
         });
 
@@ -1367,7 +1367,7 @@
             let sizeMode = $row.data('size-mode');
             let piecesPerBox = parseFloat($row.data('pieces-per-box')) || 1;
             let variantData = $row.data('variant-data');
-            let qty = parseInt($row.find('.modal-qty-val').val()) || 1;
+            let qty = parseFloat($row.find('.modal-qty-val').val()) || 1;
 
             if (qty > stockPieces) {
                 Swal.fire('Limit Exceeded', 'You cannot add more than the available stock.', 'warning');
@@ -1402,7 +1402,7 @@
             
             let innerCartPurchase = manualModalCart.reduce((sum, item) => sum + (item.qty * item.purchase_price), 0);
             
-            let qty = parseInt($('#manual_qty').val()) || 0;
+            let qty = parseFloat($('#manual_qty').val()) || 0;
             let purchase_price = parseFloat($('#manual_purchase_price').val()) || 0;
             let currentPurchase = innerCartPurchase + (qty * purchase_price);
             let currentPaid = parseFloat($('#manual_vendor_payment_amount').val()) || 0;
@@ -1473,13 +1473,13 @@
             let product_name = $('#manual_product_name').val().trim();
             let size = $('#manual_size').val().trim();
             let color = $('#manual_color').val().trim();
-            let qty = parseInt($('#manual_qty').val()) || 1;
+            let qty = parseFloat($('#manual_qty').val()) || 0;
             let purchase_price = parseFloat($('#manual_purchase_price').val());
             let sale_price = parseFloat($('#manual_sale_price').val());
 
             if (!vendor_id) { Swal.fire('Validation Error', 'Please select a vendor first.', 'error'); return; }
             if (!product_name) { Swal.fire('Validation Error', 'Please enter a product name.', 'error'); return; }
-            if (qty < 1) { Swal.fire('Validation Error', 'Quantity must be at least 1.', 'error'); return; }
+            if (qty < 0.001) { Swal.fire('Validation Error', 'Quantity must be at least 0.001.', 'error'); return; }
             if (isNaN(purchase_price) || purchase_price < 0) { Swal.fire('Validation Error', 'Please enter a valid purchase price.', 'error'); return; }
             if (isNaN(sale_price) || sale_price < 0) { Swal.fire('Validation Error', 'Please enter a valid sale price.', 'error'); return; }
 
@@ -1665,7 +1665,7 @@
                         <div class="cart-item-details">
                             <div class="qty-controls">
                                 <button type="button" class="qty-btn btn-qty-minus">-</button>
-                                <input type="number" class="qty-input cart-qty-val" value="${item.qty}" min="1" max="${item.stock}">
+                                <input type="number" step="any" min="0.001" max="${item.stock}" class="qty-input cart-qty-val" value="${item.qty}">
                                 <button type="button" class="qty-btn btn-qty-plus">+</button>
                             </div>
                             <div class="d-flex flex-column align-items-end gap-1">
@@ -2162,7 +2162,7 @@
                                 <td class="text-center">${item.already_returned}</td>
                                 <td class="text-end fw-bold">Rs ${item.net_unit_price}</td>
                                 <td class="text-center">
-                                    <input type="number" class="form-control form-control-sm text-center return-qty-input mx-auto" value="1" min="1" max="${item.max_returnable}" style="width: 70px;">
+                                    <input type="number" step="any" min="0.001" max="${item.max_returnable}" class="form-control form-control-sm text-center return-qty-input mx-auto" value="1" style="width: 70px;">
                                 </td>
                                 <td class="text-center">
                                     <button type="button" class="btn btn-danger btn-sm add-exchange-to-cart-btn">Return</button>

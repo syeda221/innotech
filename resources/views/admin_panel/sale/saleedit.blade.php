@@ -167,7 +167,7 @@
                                     value="{{ $item['price'] }}"></td>
                             <td><input type="number" name="item_disc[]" step="0.01" class="form-control item_disc"
                                     value="{{ $item['discount'] }}"></td>
-                            <td><input type="number" name="qty[]" class="form-control quantity" value="{{ $item['qty'] }}"></td>
+                            <td><input type="number" step="any" min="0.001" name="qty[]" class="form-control quantity" value="{{ $item['qty'] }}"></td>
                             <td><input type="text" name="total[]" class="form-control row-total" value="{{ $item['total'] }}"></td>
                             <td><button type="button" class="btn btn-sm btn-danger remove-row">X</button></td>
                         </tr>
@@ -430,7 +430,7 @@
         <td><input type="text" name="unit[]" class="form-control unit" readonly></td>
         <td><input type="number" step="0.01" name="price[]" class="form-control price" value="1"></td>
         <td><input type="number" step="0.01" name="item_disc[]" class="form-control item_disc" value="0"></td>
-        <td><input type="number" name="qty[]" class="form-control quantity" value="1" min="1"></td>
+        <td><input type="number" step="any" min="0.001" name="qty[]" class="form-control quantity" value="1"></td>
         <td><input type="text" name="total[]" class="form-control row-total" readonly></td>
         <td><button type="button" class="btn btn-sm btn-danger remove-row">X</button></td>
     </tr>`;

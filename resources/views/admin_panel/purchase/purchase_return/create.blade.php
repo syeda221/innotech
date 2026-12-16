@@ -621,17 +621,21 @@
                 const ppb = num($row.find('.pieces-per-box').val()) || 1;
                 const maxReturnable = num($row.find('.quantity').attr('data-max'));
 
-                let boxes = 0;
-                let pieces = 0;
-                if (val.includes('.')) {
-                    const parts = val.split('.');
-                    boxes = num(parts[0]);
-                    pieces = parts[1] ? parseInt(parts[1], 10) || 0 : 0;
+                let totalPieces = 0;
+                if (ppb > 1) {
+                    let boxes = 0;
+                    let pieces = 0;
+                    if (val.includes('.')) {
+                        const parts = val.split('.');
+                        boxes = num(parts[0]);
+                        pieces = parts[1] ? parseInt(parts[1], 10) || 0 : 0;
+                    } else {
+                        boxes = num(val);
+                    }
+                    totalPieces = (boxes * ppb) + pieces;
                 } else {
-                    boxes = num(val);
+                    totalPieces = num(val);
                 }
-
-                let totalPieces = ppb > 1 ? (boxes * ppb) + pieces : boxes;
                 if (totalPieces > maxReturnable) {
                     totalPieces = maxReturnable;
                     $(this).val(formatBoxPiece(maxReturnable, ppb));

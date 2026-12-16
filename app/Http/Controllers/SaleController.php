@@ -1608,9 +1608,7 @@ class SaleController extends Controller
                     $loose = (float) ($request->loose_pieces[$index] ?? 0); // Legacy/Fallback
 
                     // Quantity Logic based on Size Mode
-                    if (in_array($product->size_mode, ['by_cartons', 'by_bandal']) || $product->size_mode === 'by_size') {
-                        // For Carton/Size modes, Frontend sends 'total_pieces' (Calculated Pieces)
-                        // and 'qty' contains "Box.Loose" string.
+                    if (in_array($product->size_mode, ['by_cartons', 'by_bandal'])) {
                         $reqTotal = (float) ($request->total_pieces[$index] ?? 0);
 
                         if ($reqTotal > 0) {
@@ -1624,18 +1622,9 @@ class SaleController extends Controller
                             $totalPieces = ($boxes * $ppb) + $l;
                         }
                     } else {
-                        // Start of By Piece
+                        // Start of By Piece / Weight / Size decimal modes
                         $reqTotal = (float) ($request->total_pieces[$index] ?? 0);
-                        if ($reqTotal > 0) {
-                            $totalPieces = $reqTotal;
-                        } else {
-                            $qStr = (string) ($quantities[$index] ?? '');
-                            $parts = explode('.', $qStr);
-                            $boxes = (int) ($parts[0] ?? 0);
-                            $l = isset($parts[1]) ? (int) $parts[1] : 0;
-                            // For by_pieces, both fields act as plain piece counts in frontend
-                            $totalPieces = $boxes + $l;
-                        }
+                        $totalPieces = $reqTotal > 0 ? $reqTotal : (float) ($quantities[$index] ?? 0);
                     }
 
                     // Check available stock to strictly block negative stock sales
@@ -2679,7 +2668,7 @@ class SaleController extends Controller
             if ($pPPB <= 0) $pPPB = 1;
             if (in_array($pUnit, ['carton', 'ctn', 'box', 'bandal', 'bundal', 'bndl'])) {
                 if (isset($pItem->boxes_qty) && ($pItem->boxes_qty > 0 || $pItem->loose_qty > 0)) {
-                    $pPieces = (((int) $pItem->boxes_qty) * $pPPB) + ((int) $pItem->loose_qty);
+                    $pPieces = (((float) $pItem->boxes_qty) * $pPPB) + ((float) $pItem->loose_qty);
                 } else {
                     [$b, $l] = \App\Http\Controllers\PurchaseController::parseCartonQty($pItem->qty);
                     $pPieces = ($b * $pPPB) + $l;

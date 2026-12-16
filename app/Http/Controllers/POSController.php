@@ -112,7 +112,7 @@ class POSController extends Controller
 
                             if (in_array($pUnit, ['carton', 'ctn', 'box', 'bandal', 'bundal', 'bndl'])) {
                                 if (isset($pItem->boxes_qty) && ($pItem->boxes_qty > 0 || $pItem->loose_qty > 0)) {
-                                    $pPieces = (((int) $pItem->boxes_qty) * $itemPPB) + ((int) $pItem->loose_qty);
+                                    $pPieces = (((float) $pItem->boxes_qty) * $itemPPB) + ((float) $pItem->loose_qty);
                                 } else {
                                     [$b, $l] = \App\Http\Controllers\PurchaseController::parseCartonQty($pItem->qty);
                                     $pPieces = ($b * $itemPPB) + $l;

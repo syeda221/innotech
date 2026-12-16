@@ -222,7 +222,7 @@
                                     <tr class="variant-row">
                                         <td><input type="text" class="form-control form-control-sm" name="variant_size[]" placeholder="M, L, XL" required></td>
                                         <td><input type="text" class="form-control form-control-sm" name="variant_color[]" placeholder="Red, Blue" required></td>
-                                        <td><input type="number" class="form-control form-control-sm calc-qty text-center" name="qty[]" value="1" min="1" required></td>
+                                        <td><input type="number" step="any" min="0.001" class="form-control form-control-sm calc-qty text-center" name="qty[]" value="1" required></td>
                                         <td><input type="number" step="0.01" class="form-control form-control-sm calc-pprice text-end" name="purchase_price[]" placeholder="0.00" required></td>
                                         <td><input type="number" step="0.01" class="form-control form-control-sm text-end" name="sale_price[]" placeholder="0.00" required></td>
                                         <td><input type="text" class="form-control form-control-sm calc-line-total bg-light text-end fw-bold" readonly value="0.00"></td>
@@ -419,7 +419,7 @@ $(document).ready(function() {
             <tr class="variant-row">
                 <td><input type="text" class="form-control form-control-sm" name="variant_size[]" placeholder="M, L, XL" required></td>
                 <td><input type="text" class="form-control form-control-sm" name="variant_color[]" placeholder="Red, Blue" required></td>
-                <td><input type="number" class="form-control form-control-sm calc-qty text-center" name="qty[]" value="1" min="1" required></td>
+                <td><input type="number" step="any" min="0.001" class="form-control form-control-sm calc-qty text-center" name="qty[]" value="1" required></td>
                 <td><input type="number" step="0.01" class="form-control form-control-sm calc-pprice text-end" name="purchase_price[]" placeholder="0.00" required></td>
                 <td><input type="number" step="0.01" class="form-control form-control-sm text-end" name="sale_price[]" placeholder="0.00" required></td>
                 <td><input type="text" class="form-control form-control-sm calc-line-total bg-light text-end fw-bold" readonly value="0.00"></td>

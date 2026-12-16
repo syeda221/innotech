@@ -2030,7 +2030,7 @@
                         <button type="button" class="btn btn-sm btn-outline-info fw-bold unit-toggle-btn w-100" data-unit="Carton" style="height:30px; border:none; border-radius:0; font-size:11px;" title="Click to toggle (Carton / Pcs)">Carton</button>
                     </td>
                     <td>
-                        <input type="number" step="any" min="0.01" name="qty[]" class="form-control text-center main-qty-input fw-bold" value="1" placeholder="Qty">
+                        <input type="number" step="any" min="0.001" name="qty[]" class="form-control text-center main-qty-input fw-bold" value="1" placeholder="Qty">
                     </td>
                     <td class="text-center align-middle total-size-cell">
                         <div class="fw-bold text-primary total-size-display font-monospace" style="font-size: 12px; line-height: 1.15;">—</div>
@@ -2519,23 +2519,23 @@
                 if (spec.kind === 'weight' && totalPieces > 0) {
                     const grams = totalPieces * spec.baseUnitVal;
                     $disp.text(formatTotalMeasure('weight', grams));
-                    $sub.text(`${parseFloat(totalPieces.toFixed(2))} pcs × ${spec.rawLabel}`);
+                    $sub.text(`${parseFloat(totalPieces.toFixed(3))} pcs × ${spec.rawLabel}`);
                     return { grams, ml: 0 };
                 }
                 if (spec.kind === 'volume' && totalPieces > 0) {
                     const ml = totalPieces * spec.baseUnitVal;
                     $disp.text(formatTotalMeasure('volume', ml));
-                    $sub.text(`${parseFloat(totalPieces.toFixed(2))} pcs × ${spec.rawLabel}`);
+                    $sub.text(`${parseFloat(totalPieces.toFixed(3))} pcs × ${spec.rawLabel}`);
                     return { grams: 0, ml };
                 }
                 if (spec.kind === 'text' && spec.rawLabel) {
                     $disp.text(spec.rawLabel);
-                    $sub.text(totalPieces > 0 ? `${parseFloat(totalPieces.toFixed(2))} pcs` : '');
+                    $sub.text(totalPieces > 0 ? `${parseFloat(totalPieces.toFixed(3))} pcs` : '');
                     return { grams: 0, ml: 0 };
                 }
 
                 $disp.text('—');
-                $sub.text(totalPieces > 0 && ppb > 1 && isCarton ? `${parseFloat(totalPieces.toFixed(2))} pcs` : '');
+                $sub.text(totalPieces > 0 && ppb > 1 && isCarton ? `${parseFloat(totalPieces.toFixed(3))} pcs` : '');
                 return { grams: 0, ml: 0 };
             }
 
@@ -2713,7 +2713,7 @@
                 });
 
                 $('#footItemCount').text(rowCount);
-                $('#footQtyTotal').text(totalQty);
+                $('#footQtyTotal').text(Number.isInteger(totalQty) ? totalQty : parseFloat(totalQty.toFixed(3)));
                 const sizeParts = [];
                 if (totalGrams > 0) sizeParts.push(formatTotalMeasure('weight', totalGrams));
                 if (totalMl > 0) sizeParts.push(formatTotalMeasure('volume', totalMl));

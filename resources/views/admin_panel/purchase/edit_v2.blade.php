@@ -967,7 +967,7 @@
                         <input type="hidden" name="unit[]" class="unit-input-val" value="Pcs">
                     </td>
                     <td>
-                        <input type="number" step="any" min="0.01" name="qty[]" class="form-control text-center main-qty-input" value="1" placeholder="Qty">
+                        <input type="number" step="any" min="0.001" name="qty[]" class="form-control text-center main-qty-input" value="1" placeholder="Qty">
                     </td>
                     <td>
                         <input type="number" step="0.01" name="price[]" class="form-control text-end price" value="0">

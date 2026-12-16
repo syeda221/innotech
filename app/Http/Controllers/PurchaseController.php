@@ -308,7 +308,7 @@ class PurchaseController extends Controller
                 'variant_size' => 'required|array|min:1',
                 'variant_color' => 'required|array|min:1',
                 'qty' => 'required|array|min:1',
-                'qty.*' => 'required|numeric|min:1',
+                'qty.*' => 'required|numeric|min:0.001',
                 'purchase_price' => 'required|array',
                 'purchase_price.*' => 'required|numeric|min:0',
                 'sale_price' => 'required|array',
@@ -534,8 +534,8 @@ class PurchaseController extends Controller
 
         if ($isCarton) {
             if ($item->boxes_qty > 0 || $item->loose_qty > 0) {
-                $boxes = (int) $item->boxes_qty;
-                $loose = (int) $item->loose_qty;
+                $boxes = (float) $item->boxes_qty;
+                $loose = (float) $item->loose_qty;
             } else {
                 [$boxes, $loose] = self::parseCartonQty($item->qty);
             }
@@ -891,7 +891,7 @@ class PurchaseController extends Controller
                 'product_id' => 'array',
                 'product_id.*' => 'nullable|exists:products,id',
                 'qty' => 'array',
-                'qty.*' => 'nullable|required_with:product_id.*|numeric|min:0.01',
+                'qty.*' => 'nullable|required_with:product_id.*|numeric|min:0.001',
                 'price' => 'array',
                 'price.*' => 'nullable|required_with:product_id.*|numeric|min:0',
                 'price_per_carton' => 'array',

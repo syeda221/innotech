@@ -551,7 +551,7 @@
         <td class="unit border"><input type="text" name="unit[]" class="form-control" readonly></td>
         <td><input type="number" step="0.01" name="price[]" class="form-control price" value="1" ></td>
         <td><input type="number" step="0.01" name="item_disc[]" class="form-control item_disc" value=""></td>
-        <td class="qty"><input type="number" name="qty[]" class="form-control quantity" value="" min="1"></td>
+        <td class="qty"><input type="number" step="any" min="0.001" name="qty[]" class="form-control quantity" value=""></td>
         <td class="total border"><input type="text" name="total[]" class="form-control row-total" readonly></td>
         <td><button type="button" class="btn btn-sm btn-danger remove-row">X</button></td>
       </tr>`;

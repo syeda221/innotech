@@ -467,7 +467,7 @@
                                                class="form-control ret-input input-return-carton" 
                                                min="0" 
                                                max="{{ $item->max_returnable_cartons }}" 
-                                               step="1" 
+                                               step="any" 
                                                placeholder="0" 
                                                value="0"
                                                title="Max Cartons Returnable: {{ $item->max_returnable_cartons }}">
@@ -484,7 +484,7 @@
                                                class="form-control ret-input input-return-loose" 
                                                min="0" 
                                                max="{{ $item->max_returnable_pieces }}" 
-                                               step="1" 
+                                               step="any" 
                                                placeholder="0" 
                                                value="0"
                                                title="Max Loose Returnable: {{ $item->max_returnable_pieces }}">
@@ -705,8 +705,8 @@ $(document).ready(function() {
         let pieceRate = parseFloat($row.data('piece-rate')) || 0;
 
         let maxPieces = parseFloat($row.data('max-pieces')) || 0;
-        let retCtn = parseInt($row.find('.input-return-carton').val()) || 0;
-        let retLoose = parseInt($row.find('.input-return-loose').val()) || 0;
+        let retCtn = parseFloat($row.find('.input-return-carton').val()) || 0;
+        let retLoose = parseFloat($row.find('.input-return-loose').val()) || 0;
 
         if (retCtn < 0) retCtn = 0;
         if (retLoose < 0) retLoose = 0;
@@ -725,7 +725,7 @@ $(document).ready(function() {
 
             totPieces = maxPieces;
             retCtn = ppb > 1 ? Math.floor(totPieces / ppb) : 0;
-            retLoose = ppb > 1 ? (totPieces % ppb) : totPieces;
+            retLoose = ppb > 1 ? parseFloat((totPieces % ppb).toFixed(4)) : totPieces;
 
             $row.find('.input-return-carton').val(retCtn);
             $row.find('.input-return-loose').val(retLoose);
@@ -881,10 +881,10 @@ $(document).ready(function() {
         e.preventDefault();
         let $row = $(this).closest('.return-row');
         let maxPieces = parseFloat($row.data('max-pieces')) || 0;
-        let ppb = parseInt($row.data('ppb')) || 1;
+        let ppb = parseFloat($row.data('ppb')) || 1;
 
         let maxCtn = ppb > 1 ? Math.floor(maxPieces / ppb) : 0;
-        let maxLse = ppb > 1 ? (maxPieces % ppb) : maxPieces;
+        let maxLse = ppb > 1 ? parseFloat((maxPieces % ppb).toFixed(4)) : maxPieces;
 
         $row.find('.input-return-carton').val(maxCtn);
         $row.find('.input-return-loose').val(maxLse);
@@ -896,11 +896,11 @@ $(document).ready(function() {
         e.preventDefault();
         $('.return-row').each(function() {
             let maxPieces = parseFloat($(this).data('max-pieces')) || 0;
-            let ppb = parseInt($(this).data('ppb')) || 1;
+            let ppb = parseFloat($(this).data('ppb')) || 1;
 
             if (maxPieces > 0) {
                 let maxCtn = ppb > 1 ? Math.floor(maxPieces / ppb) : 0;
-                let maxLse = ppb > 1 ? (maxPieces % ppb) : maxPieces;
+                let maxLse = ppb > 1 ? parseFloat((maxPieces % ppb).toFixed(4)) : maxPieces;
 
                 $(this).find('.input-return-carton').val(maxCtn);
                 $(this).find('.input-return-loose').val(maxLse);

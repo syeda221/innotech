@@ -761,10 +761,10 @@ $(document).ready(function() {
                     <span class="badge bg-secondary px-2 py-1" style="font-size: 11px;">${ppb > 1 ? '1 Ctn = ' + ppb + ' P' : unitName}</span>
                 </td>
                 <td>
-                    <input type="number" step="1" min="0" name="return_carton[]" class="tbl-input input-carton" placeholder="0" value="1">
+                    <input type="number" step="any" min="0" name="return_carton[]" class="tbl-input input-carton" placeholder="0" value="1">
                 </td>
                 <td>
-                    <input type="number" step="1" min="0" name="return_loose[]" class="tbl-input input-loose" placeholder="0" value="0">
+                    <input type="number" step="any" min="0" name="return_loose[]" class="tbl-input input-loose" placeholder="0" value="0">
                 </td>
                 <td>
                     <input type="number" step="any" min="0" name="qty[]" class="tbl-input tbl-readonly input-total-pcs text-center fw-bold text-danger" value="${ppb}" readonly>

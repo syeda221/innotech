@@ -496,12 +496,12 @@
 
     <!-- QTY IN CTNS -->
     <td class="col-qty-ctn">
-      <input type="number" step="0.01" class="form-control carton-qty text-start fw-semibold" name="carton_qty[]" placeholder="0">
+      <input type="number" step="any" min="0" class="form-control carton-qty text-start fw-semibold" name="carton_qty[]" placeholder="0">
     </td>
 
     <!-- QTY IN PIECES / BOX -->
     <td class="col-qty-pcs">
-      <input type="number" step="0.01" class="form-control loose-pcs-input text-start fw-semibold" name="loose_pieces[]" placeholder="0">
+      <input type="number" step="any" min="0" class="form-control loose-pcs-input text-start fw-semibold" name="loose_pieces[]" placeholder="0">
       <input type="hidden" class="sales-qty" name="qty[]" value="0">
     </td>
 
@@ -1062,7 +1062,7 @@
 
             const ctn = toNum($r.find('.carton-qty').val());
             const loose = toNum($r.find('.loose-pcs-input').val());
-            const pieces = parseInt($r.find('.total-pieces').val()) || 0;
+            const pieces = toNum($r.find('.total-pieces').val());
             const stock = toNum($r.find('.stock').val());
 
             tStock += stock;
@@ -1114,12 +1114,13 @@
         const receipts = toNum($('#receiptsTotal').text());
         const payable = Math.max(0, currentInvoiceTotal + prev - receipts);
 
+        const fmtQtyDisplay = (v) => Number.isInteger(v) ? String(v) : String(parseFloat(v.toFixed(3)));
         let rowCount = $('#salesTableBody tr').length;
         $('#footerRowCount').text(rowCount);
         $('#footerStock').text(tStock);
-        $('#footerCtnQty').text(tCartonQty.toFixed(0));
-        $('#footerLooseQty').text(tLoose.toFixed(0));
-        $('#tQty').text(tPcs.toFixed(0));
+        $('#footerCtnQty').text(fmtQtyDisplay(tCartonQty));
+        $('#footerLooseQty').text(fmtQtyDisplay(tLoose));
+        $('#tQty').text(fmtQtyDisplay(tPcs));
         $('#footerGross').text(tGross.toFixed(2));
         $('#footerTradeActivity').text(tTradeActivity.toFixed(2));
         $('#footerRegDisc').text(tRegDisc.toFixed(2));
@@ -1171,10 +1172,10 @@
         $('#itemsRowCount').text(rowCount);
         if ($('#footItemCount').length) $('#footItemCount').text(rowCount);
         if ($('#footStockTotal').length) $('#footStockTotal').text(tStock);
-        if ($('#footCtnTotal').length) $('#footCtnTotal').text(tCartonQty.toFixed(0));
-        if ($('#footLooseTotal').length) $('#footLooseTotal').text(tLoose.toFixed(0));
-        if ($('#footQtyTotal').length) $('#footQtyTotal').text(tPcs.toFixed(0));
-        if ($('#footPcsTotal').length) $('#footPcsTotal').text(tPcs.toFixed(0));
+        if ($('#footCtnTotal').length) $('#footCtnTotal').text(fmtQtyDisplay(tCartonQty));
+        if ($('#footLooseTotal').length) $('#footLooseTotal').text(fmtQtyDisplay(tLoose));
+        if ($('#footQtyTotal').length) $('#footQtyTotal').text(fmtQtyDisplay(tPcs));
+        if ($('#footPcsTotal').length) $('#footPcsTotal').text(fmtQtyDisplay(tPcs));
         if ($('#footGrossTotal').length) $('#footGrossTotal').text(tGross.toFixed(2));
         if ($('#footTradeActivityTotal').length) $('#footTradeActivityTotal').text(tTradeActivity.toFixed(2));
         if ($('#footRegDiscTotal').length) $('#footRegDiscTotal').text(tRegDisc.toFixed(2));
@@ -1425,8 +1426,8 @@
             const $r = $(this);
             const prod = $r.find('.product-id-hidden').val();
             const wh = $r.find('.warehouse').val();
-            const cartons = parseInt($r.find('.carton-qty').val()) || 0;
-            const loose   = parseInt($r.find('.loose-pcs-input').val()) || 0;
+            const cartons = parseFloat($r.find('.carton-qty').val()) || 0;
+            const loose   = parseFloat($r.find('.loose-pcs-input').val()) || 0;
             const qty = cartons + loose;
             if ((!prod || prod === '') && qty <= 0) {
                 if ($('#salesTableBody tr').length > 1) {
@@ -2144,7 +2145,8 @@
             const sizeMode = $row.data('size_mode');
             const ppb = parseFloat($row.find('.pack-qty').val()) || 1;
 
-            if ((['by_cartons', 'by_bandal'].includes(sizeMode) || sizeMode === 'by_size') && ppb > 1 && val.includes('.')) {
+            const subUnitMode = $row.find('.hidden-sub-unit-mode').val() || '';
+            if (['by_cartons', 'by_bandal'].includes(sizeMode) && subUnitMode !== 'pcs' && ppb > 1 && val.includes('.')) {
                 const parts = val.split('.');
                 const boxes = parseInt(parts[0]) || 0;
                 const looseStr = parts[1];

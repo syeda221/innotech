@@ -684,12 +684,12 @@
 
                                     <!-- QTY IN CARTONS -->
                                     <td class="col-qty-ctn">
-                                        <input type="number" step="1" min="0" class="form-control text-center carton" name="carton[]" placeholder="0">
+                                        <input type="number" step="any" min="0" class="form-control text-center carton" name="carton[]" placeholder="0">
                                     </td>
 
                                     <!-- QTY IN PIECES / LOOSE -->
                                     <td class="col-qty-pcs">
-                                        <input type="number" step="1" min="0" class="form-control text-center loose-piece" name="loose_piece[]" placeholder="0">
+                                        <input type="number" step="any" min="0" class="form-control text-center loose-piece" name="loose_piece[]" placeholder="0">
                                         <input type="hidden" class="pcs-per-carton" value="1">
                                     </td>
 

@@ -111,7 +111,7 @@ class SaleReturnController extends Controller
             $totalPieces = (float) ($item->total_pieces ?: ($item->qty ?: 0));
             $item->sold_total_pieces = $totalPieces;
             $item->sold_cartons = $ppb > 1 ? floor($totalPieces / $ppb) : 0;
-            $item->sold_loose = $ppb > 1 ? ($totalPieces % $ppb) : (int) $totalPieces;
+            $item->sold_loose = $ppb > 1 ? round(fmod($totalPieces, $ppb), 4) : $totalPieces;
 
             // Allocate previously returned qty sequentially across rows for the same product
             $prodId = (int) $item->product_id;
@@ -121,13 +121,13 @@ class SaleReturnController extends Controller
 
             $item->already_returned_pieces = $alreadyReturned;
             $item->already_returned_cartons = $ppb > 1 ? floor($alreadyReturned / $ppb) : 0;
-            $item->already_returned_loose = $ppb > 1 ? ($alreadyReturned % $ppb) : (int) $alreadyReturned;
+            $item->already_returned_loose = $ppb > 1 ? round(fmod($alreadyReturned, $ppb), 4) : $alreadyReturned;
 
             // Max returnable
             $maxReturnable = max(0, $totalPieces - $alreadyReturned);
             $item->max_returnable_pieces = $maxReturnable;
             $item->max_returnable_cartons = $ppb > 1 ? floor($maxReturnable / $ppb) : 0;
-            $item->max_returnable_loose = $ppb > 1 ? ($maxReturnable % $ppb) : (int) $maxReturnable;
+            $item->max_returnable_loose = $ppb > 1 ? round(fmod($maxReturnable, $ppb), 4) : $maxReturnable;
 
             // Exact original billed discounts, taxes & gross from sale_items snapshot
             $origSalesTax = (float) ($item->sales_tax_amount ?? 0);
@@ -399,9 +399,9 @@ class SaleReturnController extends Controller
 
                 if ($ppb <= 0) $ppb = 1;
 
-                // Calculate boxes and loose pieces
-                $boxes = (int)($request->return_carton[$idx] ?? ($request->carton[$idx] ?? floor($qty / $ppb)));
-                $loosePieces = (int)($request->return_loose[$idx] ?? ($request->loose_piece[$idx] ?? ($qty % $ppb)));
+                // Calculate boxes and loose pieces (preserve fractional/decimal quantities)
+                $boxes = (float)($request->return_carton[$idx] ?? ($request->carton[$idx] ?? ($ppb > 1 ? floor($qty / $ppb) : 0)));
+                $loosePieces = (float)($request->return_loose[$idx] ?? ($request->loose_piece[$idx] ?? ($ppb > 1 ? round(fmod($qty, $ppb), 4) : $qty)));
 
                 // Calculate Line Total Logic based on size mode or direct line net
                 if (!empty($request->line_total[$idx]) && (float)$request->line_total[$idx] > 0) {
