@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
         // Run other seeders
         $this->call([
             CategorySeeder::class,
-            // ProductSeeder::class,
+            // ProductSeeder::clas,
             WarehouseSeeder::class,
             // PermissionRoleUserSeeder::class, // REMOVED: Using new AllModulesPermissionsSeeder
             ModulesTableSeeder::class, 
