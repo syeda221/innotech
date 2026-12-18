@@ -263,9 +263,52 @@ class POSController extends Controller
         // 2. Fetch all customers
         $customers = Customer::orderBy('customer_name')->get();
 
-        // 3. Fetch all Cash/Bank Accounts
-        $cashAndBankHeads = AccountHead::whereIn('name', ['Cash', 'Bank'])->pluck('id');
-        $accounts = Account::whereIn('head_id', $cashAndBankHeads)->where('status', 1)->orderBy('title')->get();
+        // 3. Fetch all Cash/Bank Accounts (include branch-specific + global shared accounts)
+        $user = auth()->user();
+        $userBranchId = ($user && method_exists($user, 'getEffectiveBranchId'))
+            ? $user->getEffectiveBranchId()
+            : ($user->branch_id ?? null);
+        $isSuperAdmin = $user && method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin();
+
+        $cashAndBankHeads = AccountHead::withoutGlobalScope(\App\Scopes\BranchScope::class)
+            ->when(!$isSuperAdmin && $userBranchId, function ($q) use ($userBranchId) {
+                $q->where(function ($sub) use ($userBranchId) {
+                    $sub->where('branch_id', $userBranchId)->orWhereNull('branch_id');
+                });
+            })
+            ->where(function ($q) {
+                $q->whereIn(\DB::raw('LOWER(name)'), ['cash', 'bank', 'cheque'])
+                  ->orWhere('name', 'like', '%cash%')
+                  ->orWhere('name', 'like', '%bank%');
+            })
+            ->pluck('id');
+
+        $accounts = Account::withoutGlobalScope(\App\Scopes\BranchScope::class)
+            ->where('status', 1)
+            ->when(!$isSuperAdmin && $userBranchId, function ($q) use ($userBranchId) {
+                $q->where(function ($sub) use ($userBranchId) {
+                    $sub->where('branch_id', $userBranchId)->orWhereNull('branch_id');
+                });
+            })
+            ->whereIn('head_id', $cashAndBankHeads)
+            ->orderByRaw('branch_id IS NULL ASC')
+            ->orderBy('title')
+            ->get();
+
+        // Fallback: if no Cash/Bank head accounts matched, show active non-system accounts for this branch/global
+        if ($accounts->isEmpty()) {
+            $accounts = Account::withoutGlobalScope(\App\Scopes\BranchScope::class)
+                ->where('status', 1)
+                ->when(!$isSuperAdmin && $userBranchId, function ($q) use ($userBranchId) {
+                    $q->where(function ($sub) use ($userBranchId) {
+                        $sub->where('branch_id', $userBranchId)->orWhereNull('branch_id');
+                    });
+                })
+                ->whereNotIn('title', ['Accounts Payable', 'Accounts Receivable', 'Sales Revenue', 'Purchase Expense'])
+                ->orderByRaw('branch_id IS NULL ASC')
+                ->orderBy('title')
+                ->get();
+        }
 
         // 4. Fetch all Vendors with balances (Instant Batch Query)
         $balanceService = app(\App\Services\BalanceService::class);

@@ -51,14 +51,20 @@ class InvoiceSeries extends Model
         }
 
         if (!$series) {
-            return 'INV-0001';
+            $series = self::withoutGlobalScope(\App\Scopes\BranchScope::class)
+                ->where('is_default', 1)
+                ->first()
+                ?: self::withoutGlobalScope(\App\Scopes\BranchScope::class)->first();
         }
 
-        $pref = strtoupper($series->prefix);
-        $padding = $series->padding ?: 4;
+        $pref = $series ? strtoupper($series->prefix) : ($prefix ? strtoupper(trim($prefix)) : 'INV');
+        $padding = ($series && $series->padding) ? $series->padding : 4;
+        $seriesNext = $series ? (int) $series->next_number : 1;
 
-        // Find highest existing invoice number in sales table for this prefix
-        $lastSale = Sale::where('invoice_no', 'LIKE', $pref . '-%')
+        // Check across ALL branches because sales.invoice_no has a unique constraint
+        $lastSale = Sale::withoutGlobalScope(\App\Scopes\BranchScope::class)
+            ->where('invoice_no', 'LIKE', $pref . '-%')
+            ->orderByRaw("CAST(SUBSTRING_INDEX(invoice_no, '-', -1) AS UNSIGNED) DESC")
             ->orderBy('id', 'desc')
             ->first();
 
@@ -69,9 +75,15 @@ class InvoiceSeries extends Model
             }
         }
 
-        $nextNum = max((int) $series->next_number, $numFromSale + 1);
+        $nextNum = max($seriesNext, $numFromSale + 1);
+        $candidate = $pref . '-' . str_pad($nextNum, $padding, '0', STR_PAD_LEFT);
 
-        return $pref . '-' . str_pad($nextNum, $padding, '0', STR_PAD_LEFT);
+        while (Sale::withoutGlobalScope(\App\Scopes\BranchScope::class)->where('invoice_no', $candidate)->exists()) {
+            $nextNum++;
+            $candidate = $pref . '-' . str_pad($nextNum, $padding, '0', STR_PAD_LEFT);
+        }
+
+        return $candidate;
     }
 
     /**

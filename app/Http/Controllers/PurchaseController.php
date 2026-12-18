@@ -912,40 +912,48 @@ class PurchaseController extends Controller
             throw $e;
         }
 
+        $user = auth()->user();
+        $canSelectWarehouse = $user && (
+            (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) ||
+            (method_exists($user, 'hasRole') && ($user->hasRole('Super Admin') || $user->hasRole('admin') || $user->hasRole('superadmin'))) ||
+            $user->can('warehouse.view')
+        );
+        $userDefaultWhId = (int) ($user?->warehouse_id ?: 1);
+
+        $effectiveBranchId = $user && method_exists($user, 'getEffectiveBranchId') ? $user->getEffectiveBranchId() : ($user->branch_id ?? null);
+        if ($user && !$user->isSuperAdmin() && $effectiveBranchId) {
+            // Branch user: locked to their own branch
+            $branchId = (int) $effectiveBranchId;
+        } elseif ($user && $user->isSuperAdmin()) {
+            // Super Admin: must explicitly select a branch — no silent fallback to branch 1
+            $selectedBranch = $validated['branch_id'] ?? $request->input('branch_id');
+            if (!$selectedBranch) {
+                $msg = 'Super Admin must select a branch before creating a purchase.';
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => $msg, 'errors' => ['branch_id' => [$msg]]], 422);
+                }
+                return back()->withErrors(['branch_id' => $msg])->withInput();
+            }
+            $branchId = (int) $selectedBranch;
+        } else {
+            $branchId = (int) ($effectiveBranchId ?: 0);
+            if (!$branchId) {
+                $msg = 'No branch assigned. Please contact administrator.';
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => $msg, 'errors' => ['branch_id' => [$msg]]], 422);
+                }
+                return back()->withErrors(['branch_id' => $msg])->withInput();
+            }
+        }
+
         // Wrap in transaction... to allow returning $purchase outside
-        $purchase = DB::transaction(function () use ($validated, $request, $gatepass) {
+        $purchase = DB::transaction(function () use ($validated, $request, $gatepass, $user, $canSelectWarehouse, $userDefaultWhId, $branchId) {
 
             // invoice number
             $lastInvoice = Purchase::latest('id')->value('invoice_no');
             $nextInvoice = $lastInvoice
                 ? 'PUR-'.str_pad(((int) preg_replace('/[^0-9]/', '', $lastInvoice)) + 1, 3, '0', STR_PAD_LEFT)
                 : 'PUR-001';
-
-            $user = auth()->user();
-            $canSelectWarehouse = $user && (
-                (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) ||
-                (method_exists($user, 'hasRole') && ($user->hasRole('Super Admin') || $user->hasRole('admin') || $user->hasRole('superadmin'))) ||
-                $user->can('warehouse.view')
-            );
-            $userDefaultWhId = (int) ($user?->warehouse_id ?: 1);
-
-            $effectiveBranchId = $user && method_exists($user, 'getEffectiveBranchId') ? $user->getEffectiveBranchId() : ($user->branch_id ?? null);
-            if ($user && !$user->isSuperAdmin() && $effectiveBranchId) {
-                // Branch user: locked to their own branch
-                $branchId = (int) $effectiveBranchId;
-            } elseif ($user && $user->isSuperAdmin()) {
-                // Super Admin: must explicitly select a branch — no silent fallback to branch 1
-                $selectedBranch = $validated['branch_id'] ?? $request->input('branch_id');
-                if (!$selectedBranch) {
-                    return back()->withErrors(['branch_id' => 'Super Admin must select a branch before creating a purchase.'])->withInput();
-                }
-                $branchId = (int) $selectedBranch;
-            } else {
-                $branchId = (int) ($effectiveBranchId ?: 0);
-                if (!$branchId) {
-                    return back()->withErrors(['branch_id' => 'No branch assigned. Please contact administrator.'])->withInput();
-                }
-            }
             $headerWhId = $canSelectWarehouse
                 ? (int) ($request->header_warehouse_id ?: (is_numeric($request->warehouse_id) ? $request->warehouse_id : (is_array($request->warehouse_id) ? ($request->warehouse_id[0] ?? $userDefaultWhId) : $userDefaultWhId)))
                 : $userDefaultWhId;

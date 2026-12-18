@@ -12,6 +12,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        $defaultBranchId = Schema::hasTable('branches')
+            ? DB::table('branches')->orderBy('id')->value('id')
+            : null;
+
         // 1. Ensure purchases has branch_id column with index
         if (Schema::hasTable('purchases')) {
             if (!Schema::hasColumn('purchases', 'branch_id')) {
@@ -20,11 +24,13 @@ return new class extends Migration
                 });
             }
 
-            // Backfill null or 0 branch_id to default Branch 1
-            DB::table('purchases')
-                ->whereNull('branch_id')
-                ->orWhere('branch_id', 0)
-                ->update(['branch_id' => 1]);
+            // Backfill null or 0 branch_id to default branch when one exists
+            if ($defaultBranchId) {
+                DB::table('purchases')
+                    ->whereNull('branch_id')
+                    ->orWhere('branch_id', 0)
+                    ->update(['branch_id' => $defaultBranchId]);
+            }
         }
 
         // 2. Ensure sales has branch_id column with index
@@ -35,11 +41,13 @@ return new class extends Migration
                 });
             }
 
-            // Backfill null or 0 branch_id to default Branch 1
-            DB::table('sales')
-                ->whereNull('branch_id')
-                ->orWhere('branch_id', 0)
-                ->update(['branch_id' => 1]);
+            // Backfill null or 0 branch_id to default branch when one exists
+            if ($defaultBranchId) {
+                DB::table('sales')
+                    ->whereNull('branch_id')
+                    ->orWhere('branch_id', 0)
+                    ->update(['branch_id' => $defaultBranchId]);
+            }
         }
 
         // 3. Ensure warehouses has branch_id column and backfill
@@ -50,10 +58,12 @@ return new class extends Migration
                 });
             }
 
-            DB::table('warehouses')
-                ->whereNull('branch_id')
-                ->orWhere('branch_id', 0)
-                ->update(['branch_id' => 1]);
+            if ($defaultBranchId) {
+                DB::table('warehouses')
+                    ->whereNull('branch_id')
+                    ->orWhere('branch_id', 0)
+                    ->update(['branch_id' => $defaultBranchId]);
+            }
         }
 
         // 4. Ensure branches.user_id is synced to users.branch_id

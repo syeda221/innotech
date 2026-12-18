@@ -1730,74 +1730,86 @@ class SaleController extends Controller
                 $rp = (float) ($request->retail_price[$index] ?? $product->retail_price ?? 0);
                 $retailTotal = round($rp * $totalPieces, 2);
 
-                if ($isItemThirdSchedule) {
-                    // 3rd Schedule: Tax on MRP goes into mrp_amount, Sales Tax and Further Tax are 0.00
-                    $mrpAmount = isset($request->mrp_amount[$index]) && $request->mrp_amount[$index] !== '' ? (float)$request->mrp_amount[$index] : 0;
-                    if ($mrpAmount <= 0 && $retailTotal > 0) {
-                        $stPct = (float) ($request->sales_tax_percent[$index] ?? ($itemTaxType ? $itemTaxType->getSaleGstRate() : 18));
-                        $mrpAmount = round($retailTotal * ($stPct / 100), 2);
-                    }
-                    $salesTaxAmt = 0;
-                    $salesTaxPct = 0;
-                    $furtherTaxAmt = 0;
-                    $furtherTaxPct = 0;
-                } else {
-                    // Standard (Non-3rd Schedule): MRP is strictly 0.00, Tax goes into Sales Tax
+                if ($sale->source === 'pos') {
+                    // POS sales charge pure product revenue without auto-applying invoice taxes
                     $mrpAmount = 0;
-                    $stType = $request->sales_tax_type[$index] ?? 'percent';
-                    $postedStAmt = isset($request->sales_tax_amount[$index]) && $request->sales_tax_amount[$index] !== '' ? (float)$request->sales_tax_amount[$index] : null;
-
-                    if ($isStEnabled) {
-                        if ($stType === 'pkr' && $postedStAmt !== null) {
-                            $salesTaxAmt = round($postedStAmt, 2);
-                            $salesTaxPct = $calcExclusiveGst > 0 ? round(($salesTaxAmt / $calcExclusiveGst) * 100, 2) : 0;
-                        } else {
-                            $salesTaxPct = (float) ($request->sales_tax_percent[$index] ?? ($itemTaxType ? $itemTaxType->getSaleGstRate() : 0));
-                            $salesTaxAmt = round($calcExclusiveGst * ($salesTaxPct / 100), 2);
+                    $salesTaxPct = 0;
+                    $salesTaxAmt = 0;
+                    $furtherTaxPct = 0;
+                    $furtherTaxAmt = 0;
+                    $advTaxPercent = 0;
+                    $advTaxAmount = 0;
+                    $lineTotal = round($calcExclusiveGst, 2);
+                } else {
+                    if ($isItemThirdSchedule) {
+                        // 3rd Schedule: Tax on MRP goes into mrp_amount, Sales Tax and Further Tax are 0.00
+                        $mrpAmount = isset($request->mrp_amount[$index]) && $request->mrp_amount[$index] !== '' ? (float)$request->mrp_amount[$index] : 0;
+                        if ($mrpAmount <= 0 && $retailTotal > 0) {
+                            $stPct = (float) ($request->sales_tax_percent[$index] ?? ($itemTaxType ? $itemTaxType->getSaleGstRate() : 18));
+                            $mrpAmount = round($retailTotal * ($stPct / 100), 2);
                         }
-                    } else {
-                        $salesTaxPct = 0;
                         $salesTaxAmt = 0;
-                    }
+                        $salesTaxPct = 0;
+                        $furtherTaxAmt = 0;
+                        $furtherTaxPct = 0;
+                    } else {
+                        // Standard (Non-3rd Schedule): MRP is strictly 0.00, Tax goes into Sales Tax
+                        $mrpAmount = 0;
+                        $stType = $request->sales_tax_type[$index] ?? 'percent';
+                        $postedStAmt = isset($request->sales_tax_amount[$index]) && $request->sales_tax_amount[$index] !== '' ? (float)$request->sales_tax_amount[$index] : null;
 
-                    if ($isFtEnabled) {
-                        $postedFtPct = isset($request->further_tax_percent[$index]) && $request->further_tax_percent[$index] !== '' ? (float)$request->further_tax_percent[$index] : null;
-                        $postedFtAmt = isset($request->further_tax_amount[$index]) && $request->further_tax_amount[$index] !== '' ? (float)$request->further_tax_amount[$index] : null;
-                        $ftType = $request->further_tax_type[$index] ?? 'percent';
-                        $taxTypeAllowsFt = !$itemTaxType || (bool) ($itemTaxType->unreg_st_active ?? false);
+                        if ($isStEnabled) {
+                            if ($stType === 'pkr' && $postedStAmt !== null) {
+                                $salesTaxAmt = round($postedStAmt, 2);
+                                $salesTaxPct = $calcExclusiveGst > 0 ? round(($salesTaxAmt / $calcExclusiveGst) * 100, 2) : 0;
+                            } else {
+                                $salesTaxPct = (float) ($request->sales_tax_percent[$index] ?? ($itemTaxType ? $itemTaxType->getSaleGstRate() : 0));
+                                $salesTaxAmt = round($calcExclusiveGst * ($salesTaxPct / 100), 2);
+                            }
+                        } else {
+                            $salesTaxPct = 0;
+                            $salesTaxAmt = 0;
+                        }
 
-                        if ($customerHasStrn || !$taxTypeAllowsFt) {
-                            // Registered Customer (STRN) or Exempt Tax Type has strictly 0 Further Tax
+                        if ($isFtEnabled) {
+                            $postedFtPct = isset($request->further_tax_percent[$index]) && $request->further_tax_percent[$index] !== '' ? (float)$request->further_tax_percent[$index] : null;
+                            $postedFtAmt = isset($request->further_tax_amount[$index]) && $request->further_tax_amount[$index] !== '' ? (float)$request->further_tax_amount[$index] : null;
+                            $ftType = $request->further_tax_type[$index] ?? 'percent';
+                            $taxTypeAllowsFt = !$itemTaxType || (bool) ($itemTaxType->unreg_st_active ?? false);
+
+                            if ($customerHasStrn || !$taxTypeAllowsFt) {
+                                // Registered Customer (STRN) or Exempt Tax Type has strictly 0 Further Tax
+                                $furtherTaxPct = 0;
+                                $furtherTaxAmt = 0;
+                            } elseif ($ftType === 'pkr' && $postedFtAmt !== null) {
+                                $furtherTaxAmt = round($postedFtAmt, 2);
+                                $furtherTaxPct = $calcExclusiveGst > 0 ? round(($furtherTaxAmt / $calcExclusiveGst) * 100, 2) : 0;
+                            } elseif ($postedFtPct !== null) {
+                                $furtherTaxPct = $postedFtPct;
+                                $furtherTaxAmt = round($calcExclusiveGst * ($furtherTaxPct / 100), 2);
+                            } else {
+                                $defaultFtRate = ($itemTaxType && (float) ($itemTaxType->unreg_st_rate ?? 0) > 0)
+                                    ? (float) $itemTaxType->unreg_st_rate
+                                    : (float) (\App\Models\SaleFieldConfiguration::getTaxRate('further_tax', 4));
+                                $furtherTaxPct = $defaultFtRate;
+                                $furtherTaxAmt = round($calcExclusiveGst * ($furtherTaxPct / 100), 2);
+                            }
+                        } else {
                             $furtherTaxPct = 0;
                             $furtherTaxAmt = 0;
-                        } elseif ($ftType === 'pkr' && $postedFtAmt !== null) {
-                            $furtherTaxAmt = round($postedFtAmt, 2);
-                            $furtherTaxPct = $calcExclusiveGst > 0 ? round(($furtherTaxAmt / $calcExclusiveGst) * 100, 2) : 0;
-                        } elseif ($postedFtPct !== null) {
-                            $furtherTaxPct = $postedFtPct;
-                            $furtherTaxAmt = round($calcExclusiveGst * ($furtherTaxPct / 100), 2);
-                        } else {
-                            $defaultFtRate = ($itemTaxType && (float) ($itemTaxType->unreg_st_rate ?? 0) > 0)
-                                ? (float) $itemTaxType->unreg_st_rate
-                                : (float) (\App\Models\SaleFieldConfiguration::getTaxRate('further_tax', 4));
-                            $furtherTaxPct = $defaultFtRate;
-                            $furtherTaxAmt = round($calcExclusiveGst * ($furtherTaxPct / 100), 2);
                         }
-                    } else {
-                        $furtherTaxPct = 0;
-                        $furtherTaxAmt = 0;
                     }
-                }
 
-                $advTaxAmount = !empty($request->adv_tax_amount[$index]) ? (float)$request->adv_tax_amount[$index] : 0;
-                $advTaxPercent = !empty($request->adv_tax_percent[$index]) ? (float)$request->adv_tax_percent[$index] : 0;
-                if ($advTaxAmount == 0 && empty($request->adv_tax_amount[$index])) {
-                    $defaultAdvRate = $customerIsFiler ? 0.50 : 2.50;
-                    $advBase = $calcExclusiveGst + $salesTaxAmt + $mrpAmount + $furtherTaxAmt;
-                    $advTaxAmount = round($advBase * ($defaultAdvRate / 100), 2);
-                    $advTaxPercent = $defaultAdvRate;
+                    $advTaxAmount = !empty($request->adv_tax_amount[$index]) ? (float)$request->adv_tax_amount[$index] : 0;
+                    $advTaxPercent = !empty($request->adv_tax_percent[$index]) ? (float)$request->adv_tax_percent[$index] : 0;
+                    if ($advTaxAmount == 0 && empty($request->adv_tax_amount[$index])) {
+                        $defaultAdvRate = $customerIsFiler ? 0.50 : 2.50;
+                        $advBase = $calcExclusiveGst + $salesTaxAmt + $mrpAmount + $furtherTaxAmt;
+                        $advTaxAmount = round($advBase * ($defaultAdvRate / 100), 2);
+                        $advTaxPercent = $defaultAdvRate;
+                    }
+                    $lineTotal = round($calcExclusiveGst + $salesTaxAmt + $mrpAmount + $furtherTaxAmt + $advTaxAmount, 2);
                 }
-                $lineTotal = round($calcExclusiveGst + $salesTaxAmt + $mrpAmount + $furtherTaxAmt + $advTaxAmount, 2);
                 $bonusQty = (float) ($request->bonus_qty[$index] ?? 0);
                 $mfgDate = $request->mfg_date[$index] ?? null;
                 $expDate = $request->exp_date[$index] ?? null;
